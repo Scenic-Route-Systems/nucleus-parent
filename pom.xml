@@ -345,25 +345,6 @@
       <version>2.12.2</version>
     </dependency>
 
-    <!-- jruby (making use of a ruby script for SFDC exports -->
-    <dependency>
-      <groupId>org.jruby</groupId>
-      <artifactId>jruby</artifactId>
-      <version>${version.jruby}</version>
-    </dependency>
-
-    <!-- for storing any file backups -->
-    <dependency>
-      <groupId>com.backblaze.b2</groupId>
-      <artifactId>b2-sdk-core</artifactId>
-      <version>${version.b2}</version>
-    </dependency>
-    <dependency>
-      <groupId>com.backblaze.b2</groupId>
-      <artifactId>b2-sdk-httpclient</artifactId>
-      <version>${version.b2}</version>
-    </dependency>
-
     <!-- logging -->
     <dependency>
       <groupId>org.apache.logging.log4j</groupId>
