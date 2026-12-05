@@ -44,33 +44,161 @@
     <!-- used by both maven-compiler-plugin and maven-javadoc-plugin -->
     <maven.compiler.release>${version.java}</maven.compiler.release>
 
-    <version.gson>2.8.7</version.gson>
+    <version.angus-mail>2.0.5</version.angus-mail>
+    <version.azure-identity>1.19.0</version.azure-identity>
+    <version.brevo>1.1.11</version.brevo>
+    <version.byte-buddy>1.18.17</version.byte-buddy>
+    <version.commons-codec>1.23.0</version.commons-codec>
+    <version.commons-collections4>4.6.0</version.commons-collections4>
+    <version.commons-csv>1.14.1</version.commons-csv>
+    <version.commons-io>2.22.0</version.commons-io>
+    <version.commons-lang3>3.22.0</version.commons-lang3>
+    <version.commons-logging>1.4.0</version.commons-logging>
+    <version.error-prone>2.52.0</version.error-prone>
+    <version.gson>2.15.0</version.gson>
     <version.guava>33.8.0-jre</version.guava>
-    <version.h2>2.1.210</version.h2>
-    <version.hibernate>5.5.9.Final</version.hibernate>
-    <version.jersey>2.35</version.jersey>
-    <version.jetty>9.4.40.v20210413</version.jetty>
-    <version.jruby>9.2.19.0</version.jruby>
+    <version.h2>2.5.252</version.h2>
+    <version.hibernate>7.4.17.Final</version.hibernate>
+    <version.httpclient5>5.6.5</version.httpclient5>
+    <version.httpcore5>5.4.4</version.httpcore5>
+    <version.hubspot-java-client>2.2.0-SNAPSHOT</version.hubspot-java-client>
+    <version.jackson>2.23.0</version.jackson>
+    <version.jboss-logging>3.6.3.Final</version.jboss-logging>
+    <version.jersey>4.0.3</version.jersey>
+    <version.jetty>12.1.16</version.jetty>
+    <version.jjwt>0.13.0</version.jjwt>
+    <version.jna>5.19.1</version.jna>
+    <!-- JRuby 10 requires Java 21 -->
+    <version.jruby>9.4.16.1</version.jruby>
+    <version.json>20260814</version.json>
+    <version.junit>6.1.3</version.junit>
+    <version.jwks-rsa>0.24.1</version.jwks-rsa>
     <version.log4j>2.26.1</version.log4j>
-    <version.mail>1.6.2</version.mail>
-    <version.postgres>42.2.23</version.postgres>
-    <version.sendgrid>4.9.0</version.sendgrid>
-    <version.stripe>20.115.0</version.stripe>
+    <version.mailchimp-jvm-client>3.2.0-SNAPSHOT</version.mailchimp-jvm-client>
+    <version.microsoft-graph>6.75.0</version.microsoft-graph>
+    <version.mockito>5.25.0</version.mockito>
+    <version.poi>6.0.0</version.poi>
+    <version.postgres>42.7.15</version.postgres>
+    <version.salesforce-java-tools>1.1.0-SNAPSHOT</version.salesforce-java-tools>
+    <version.sendgrid>4.10.3</version.sendgrid>
+    <!-- Stay on 20.x: it pins Stripe API version 2020-08-27, which existing webhook endpoints use. -->
+    <version.stripe>20.136.0</version.stripe>
     <version.surefire>3.6.1</version.surefire>
-    <version.twilio>8.36.0</version.twilio>
-    <version.xero>4.12.0</version.xero>
+    <version.threetenbp>1.7.5</version.threetenbp>
+    <version.twilio>13.3.0</version.twilio>
+    <version.xero>19.0.0</version.xero>
 
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
   </properties>
 
   <dependencyManagement>
+    <!-- BOMs keep each family on one version, including modules pulled transitively by SDKs. Jackson's is required:
+    without it, older databind/annotations/jsr310 win. Jersey's guards against Xero (built on Jersey 3.1) adding modules
+    we don't declare directly, which requireUpperBoundDeps can't catch since they'd be different artifacts. -->
     <dependencies>
-      <!-- Hibernate 5.5 pulls byte-buddy 1.11, which can't run on modern JDKs (breaks Mockito). Keep aligned with Mockito. -->
+      <dependency>
+        <groupId>com.fasterxml.jackson</groupId>
+        <artifactId>jackson-bom</artifactId>
+        <version>${version.jackson}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.glassfish.jersey</groupId>
+        <artifactId>jersey-bom</artifactId>
+        <version>${version.jersey}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+
+      <!-- Transitive conflicts where an older version otherwise wins by nearest-first resolution. -->
+      <!-- Twilio pulls 1.15; POI 6 needs 1.23 -->
+      <dependency>
+        <groupId>commons-codec</groupId>
+        <artifactId>commons-codec</artifactId>
+        <version>${version.commons-codec}</version>
+      </dependency>
+      <!-- Twilio pulls httpclient5 5.5 and httpcore5 5.3.4; nucleus-engine and mailchimp-jvm-client use 5.6.5 (built on httpcore5 5.4.4) -->
+      <dependency>
+        <groupId>org.apache.httpcomponents.client5</groupId>
+        <artifactId>httpclient5</artifactId>
+        <version>${version.httpclient5}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.httpcomponents.core5</groupId>
+        <artifactId>httpcore5</artifactId>
+        <version>${version.httpcore5}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.httpcomponents.core5</groupId>
+        <artifactId>httpcore5-h2</artifactId>
+        <version>${version.httpcore5}</version>
+      </dependency>
+      <!-- azure-identity mixes jna 5.13 with jna-platform 5.17; they must match -->
+      <dependency>
+        <groupId>net.java.dev.jna</groupId>
+        <artifactId>jna</artifactId>
+        <version>${version.jna}</version>
+      </dependency>
+      <dependency>
+        <groupId>net.java.dev.jna</groupId>
+        <artifactId>jna-platform</artifactId>
+        <version>${version.jna}</version>
+      </dependency>
+      <!-- Brevo pulls 1.3.5; Xero's jackson-datatype-threetenbp needs 1.6+ -->
+      <dependency>
+        <groupId>org.threeten</groupId>
+        <artifactId>threetenbp</artifactId>
+        <version>${version.threetenbp}</version>
+      </dependency>
+
+      <!-- Patch-level skews flagged by requireUpperBoundDeps; pinned to the highest requested version. -->
+      <!-- Hibernate 7.4 pulls 1.18.14; Mockito (and its byte-buddy-agent) need 1.18.17 -->
       <dependency>
         <groupId>net.bytebuddy</groupId>
         <artifactId>byte-buddy</artifactId>
-        <version>1.18.17</version>
+        <version>${version.byte-buddy}</version>
+      </dependency>
+      <!-- gson, guava, and google-api-client each want a different version -->
+      <dependency>
+        <groupId>com.google.errorprone</groupId>
+        <artifactId>error_prone_annotations</artifactId>
+        <version>${version.error-prone}</version>
+      </dependency>
+      <!-- hibernate-core pulls 3.6.1; its own hibernate-models needs 3.6.3 -->
+      <dependency>
+        <groupId>org.jboss.logging</groupId>
+        <artifactId>jboss-logging</artifactId>
+        <version>${version.jboss-logging}</version>
+      </dependency>
+      <!-- Twilio pulls 0.12.6; Microsoft Graph needs 0.13.0 -->
+      <dependency>
+        <groupId>io.jsonwebtoken</groupId>
+        <artifactId>jjwt-api</artifactId>
+        <version>${version.jjwt}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.jsonwebtoken</groupId>
+        <artifactId>jjwt-impl</artifactId>
+        <version>${version.jjwt}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.jsonwebtoken</groupId>
+        <artifactId>jjwt-jackson</artifactId>
+        <version>${version.jjwt}</version>
+      </dependency>
+      <!-- force-wsc (Salesforce) pulls 1.3.2, its own commons-beanutils needs 1.3.5, and nucleus-core's commons-validator needs 1.4.0 -->
+      <dependency>
+        <groupId>commons-logging</groupId>
+        <artifactId>commons-logging</artifactId>
+        <version>${version.commons-logging}</version>
+      </dependency>
+      <!-- Xero pulls 0.22.1; Microsoft Graph needs 0.24.1 -->
+      <dependency>
+        <groupId>com.auth0</groupId>
+        <artifactId>jwks-rsa</artifactId>
+        <version>${version.jwks-rsa}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
@@ -83,13 +211,8 @@
       <version>${version.jetty}</version>
     </dependency>
     <dependency>
-      <groupId>org.eclipse.jetty</groupId>
-      <artifactId>jetty-servlet</artifactId>
-      <version>${version.jetty}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.eclipse.jetty</groupId>
-      <artifactId>jetty-servlets</artifactId>
+      <groupId>org.eclipse.jetty.ee11</groupId>
+      <artifactId>jetty-ee11-servlet</artifactId>
       <version>${version.jetty}</version>
     </dependency>
 
@@ -97,48 +220,42 @@
     <dependency>
       <groupId>org.glassfish.jersey.core</groupId>
       <artifactId>jersey-server</artifactId>
-      <version>${version.jersey}</version>
     </dependency>
     <dependency>
       <groupId>org.glassfish.jersey.containers</groupId>
-      <artifactId>jersey-container-servlet-core</artifactId>
-      <version>${version.jersey}</version>
+      <artifactId>jersey-container-servlet</artifactId>
     </dependency>
     <dependency>
       <groupId>org.glassfish.jersey.media</groupId>
       <artifactId>jersey-media-json-jackson</artifactId>
-      <version>${version.jersey}</version>
     </dependency>
     <dependency>
       <groupId>org.glassfish.jersey.media</groupId>
       <artifactId>jersey-media-multipart</artifactId>
-      <version>${version.jersey}</version>
     </dependency>
     <dependency>
       <groupId>org.glassfish.jersey.inject</groupId>
       <artifactId>jersey-hk2</artifactId>
-      <version>${version.jersey}</version>
     </dependency>
     <!-- Also using Jersey as the HTTP client. -->
     <dependency>
       <groupId>org.glassfish.jersey.core</groupId>
       <artifactId>jersey-client</artifactId>
-      <version>${version.jersey}</version>
+    </dependency>
+    <!-- Apache HttpClient 5, used directly by nucleus-engine; version managed above -->
+    <dependency>
+      <groupId>org.apache.httpcomponents.client5</groupId>
+      <artifactId>httpclient5</artifactId>
     </dependency>
 
     <!-- DB access -->
     <dependency>
-      <groupId>org.hibernate</groupId>
+      <groupId>org.hibernate.orm</groupId>
       <artifactId>hibernate-core</artifactId>
       <version>${version.hibernate}</version>
     </dependency>
     <dependency>
-      <groupId>com.vladmihalcea</groupId>
-      <artifactId>hibernate-types-55</artifactId>
-      <version>2.14.0</version>
-    </dependency>
-    <dependency>
-      <groupId>org.hibernate</groupId>
+      <groupId>org.hibernate.orm</groupId>
       <artifactId>hibernate-hikaricp</artifactId>
       <version>${version.hibernate}</version>
     </dependency>
@@ -152,7 +269,7 @@
     <dependency>
       <groupId>com.impactupgrade.integration</groupId>
       <artifactId>salesforce-java-tools</artifactId>
-      <version>1.1.0-SNAPSHOT</version>
+      <version>${version.salesforce-java-tools}</version>
     </dependency>
 <!--    <dependency>-->
 <!--      <groupId>com.force.api</groupId>-->
@@ -168,12 +285,6 @@
       <groupId>com.github.xeroapi</groupId>
       <artifactId>xero-java</artifactId>
       <version>${version.xero}</version>
-      <exclusions>
-        <exclusion>
-          <groupId>com.google.guava</groupId>
-          <artifactId>guava-jdk5</artifactId>
-        </exclusion>
-      </exclusions>
     </dependency>
     <!-- Need GSON to unmarshall Stripe events, but transitive dep is runtime scope :( -->
     <dependency>
@@ -185,38 +296,18 @@
     <dependency>
       <groupId>com.impactupgrade.integration</groupId>
       <artifactId>hubspot-java-client</artifactId>
-      <version>2.1.0-SNAPSHOT</version>
+      <version>${version.hubspot-java-client}</version>
     </dependency>
     <dependency>
       <groupId>com.twilio.sdk</groupId>
       <artifactId>twilio</artifactId>
       <version>${version.twilio}</version>
-      <exclusions>
-        <exclusion>
-          <groupId>com.fasterxml.jackson.core</groupId>
-          <artifactId>*</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>com.fasterxml.jackson.dataformat</groupId>
-          <artifactId>*</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>com.fasterxml.jackson.datatype</groupId>
-          <artifactId>*</artifactId>
-        </exclusion>
-      </exclusions>
     </dependency>
     <!-- TODO: Release and deploy me! -->
     <dependency>
       <groupId>com.impactupgrade.integration</groupId>
       <artifactId>mailchimp-jvm-client</artifactId>
-      <version>3.1.0-SNAPSHOT</version>
-      <exclusions>
-        <exclusion>
-          <groupId>org.testng</groupId>
-          <artifactId>testng</artifactId>
-        </exclusion>
-      </exclusions>
+      <version>${version.mailchimp-jvm-client}</version>
     </dependency>
     <dependency>
       <groupId>com.sendgrid</groupId>
@@ -226,24 +317,24 @@
     <dependency>
       <groupId>com.microsoft.graph</groupId>
       <artifactId>microsoft-graph</artifactId>
-      <version>5.27.0</version>
+      <version>${version.microsoft-graph}</version>
     </dependency>
     <dependency>
       <groupId>com.azure</groupId>
       <artifactId>azure-identity</artifactId>
-      <version>1.2.5</version>
+      <version>${version.azure-identity}</version>
     </dependency>
     <dependency>
       <groupId>com.brevo</groupId>
       <artifactId>brevo</artifactId>
-      <version>1.0.0</version>
+      <version>${version.brevo}</version>
     </dependency>
 
-    <!-- email -->
+    <!-- email: Eclipse Angus Mail is the Jakarta Mail implementation (formerly com.sun.mail); brings jakarta.mail-api -->
     <dependency>
-      <groupId>com.sun.mail</groupId>
-      <artifactId>javax.mail</artifactId>
-      <version>${version.mail}</version>
+      <groupId>org.eclipse.angus</groupId>
+      <artifactId>angus-mail</artifactId>
+      <version>${version.angus-mail}</version>
     </dependency>
 
     <!-- misc -->
@@ -255,68 +346,56 @@
     <dependency>
       <groupId>commons-io</groupId>
       <artifactId>commons-io</artifactId>
-      <version>2.11.0</version>
+      <version>${version.commons-io}</version>
     </dependency>
     <dependency>
       <groupId>org.apache.poi</groupId>
       <artifactId>poi</artifactId>
-      <version>5.2.2</version>
+      <version>${version.poi}</version>
     </dependency>
     <dependency>
       <groupId>org.apache.poi</groupId>
       <artifactId>poi-ooxml</artifactId>
-      <version>5.2.2</version>
+      <version>${version.poi}</version>
     </dependency>
     <dependency>
       <groupId>org.apache.commons</groupId>
       <artifactId>commons-csv</artifactId>
-      <version>1.8</version>
+      <version>${version.commons-csv}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.commons</groupId>
+      <artifactId>commons-collections4</artifactId>
+      <version>${version.commons-collections4}</version>
     </dependency>
     <dependency>
       <groupId>org.apache.commons</groupId>
       <artifactId>commons-lang3</artifactId>
-      <version>3.12.0</version>
-    </dependency>
-    <dependency>
-      <groupId>commons-validator</groupId>
-      <artifactId>commons-validator</artifactId>
-      <version>1.7</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.commons</groupId>
-      <artifactId>commons-text</artifactId>
-      <version>1.9</version>
+      <version>${version.commons-lang3}</version>
     </dependency>
     <dependency>
       <groupId>org.json</groupId>
       <artifactId>json</artifactId>
-      <version>20201115</version>
-    </dependency>
-    <!-- country code <-> country name conversions -->
-    <dependency>
-      <groupId>com.neovisionaries</groupId>
-      <artifactId>nv-i18n</artifactId>
-      <version>1.28</version>
+      <version>${version.json}</version>
     </dependency>
 
-    <!-- Jackson, but keep this in sync with the Jackson version in jersey-media-json-jackson -->
+    <!-- Jackson, versions from jackson-bom -->
     <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>
       <artifactId>jackson-core</artifactId>
-      <version>2.12.2</version>
     </dependency>
     <dependency>
       <groupId>com.fasterxml.jackson.dataformat</groupId>
       <artifactId>jackson-dataformat-csv</artifactId>
-      <version>2.12.2</version>
     </dependency>
 
-    <!-- jruby (making use of a ruby script for SFDC reports -->
-    <dependency>
-      <groupId>org.jruby</groupId>
-      <artifactId>jruby</artifactId>
-      <version>${version.jruby}</version>
-    </dependency>
+    <!-- jruby (making use of a ruby script for SFDC reports) -->
+    <!-- TODO: Disabled until SfdcClient.downloadReportAsString is re-implemented for SFDC OAuth. -->
+<!--    <dependency>-->
+<!--      <groupId>org.jruby</groupId>-->
+<!--      <artifactId>jruby</artifactId>-->
+<!--      <version>${version.jruby}</version>-->
+<!--    </dependency>-->
 
     <!-- logging -->
     <dependency>
@@ -332,7 +411,7 @@
     </dependency>
     <dependency>
       <groupId>org.apache.logging.log4j</groupId>
-      <artifactId>log4j-slf4j-impl</artifactId>
+      <artifactId>log4j-slf4j2-impl</artifactId>
       <version>${version.log4j}</version>
       <scope>runtime</scope>
     </dependency>
@@ -341,25 +420,23 @@
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
-      <version>5.14.5</version>
+      <version>${version.junit}</version>
       <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>org.mockito</groupId>
       <artifactId>mockito-junit-jupiter</artifactId>
-      <version>5.25.0</version>
+      <version>${version.mockito}</version>
       <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>org.glassfish.jersey.test-framework</groupId>
       <artifactId>jersey-test-framework-core</artifactId>
-      <version>${version.jersey}</version>
       <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>org.glassfish.jersey.test-framework.providers</groupId>
       <artifactId>jersey-test-framework-provider-external</artifactId>
-      <version>${version.jersey}</version>
       <scope>test</scope>
     </dependency>
     <dependency>
@@ -431,10 +508,57 @@
           <artifactId>maven-dependency-plugin</artifactId>
           <version>3.11.0</version>
         </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-enforcer-plugin</artifactId>
+          <version>3.7.0</version>
+        </plugin>
       </plugins>
     </pluginManagement>
 
     <plugins>
+      <!-- Fail the build when dependency resolution silently picks an older version, or when pre-Jakarta artifacts
+      sneak back in. Inherited by child projects. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>enforce-dependencies</id>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <requireJavaVersion>
+                  <version>[${version.java},)</version>
+                </requireJavaVersion>
+                <requireUpperBoundDeps/>
+                <bannedDependencies>
+                  <excludes>
+                    <!-- replaced by jakarta.* equivalents -->
+                    <exclude>javax.ws.rs:*</exclude>
+                    <exclude>javax.servlet:*</exclude>
+                    <exclude>javax.persistence:*</exclude>
+                    <exclude>javax.mail:*</exclude>
+                    <exclude>com.sun.mail:*</exclude>
+                    <!-- pre-Jakarta Jetty/Jersey/Hibernate coordinates -->
+                    <exclude>org.eclipse.jetty:jetty-servlet</exclude>
+                    <exclude>org.eclipse.jetty:jetty-servlets</exclude>
+                    <!-- CORS is handled by the core CrossOriginHandler; CrossOriginFilter is deprecated for removal -->
+                    <exclude>org.eclipse.jetty.ee11:jetty-ee11-servlets</exclude>
+                    <exclude>org.glassfish.jersey.*:*:[,3)</exclude>
+                    <exclude>org.hibernate:hibernate-core</exclude>
+                    <!-- SLF4J 1.x binding; log4j-slf4j2-impl is the SLF4J 2 binding -->
+                    <exclude>org.apache.logging.log4j:log4j-slf4j-impl</exclude>
+                  </excludes>
+                </bannedDependencies>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-dependency-plugin</artifactId>
